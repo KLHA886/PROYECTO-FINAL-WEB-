@@ -1,12 +1,23 @@
-// 🟡 BORRAR DATOS VIEJOS PARA QUE SE VEAN LOS QUE TÚ PUSISTE
-localStorage.removeItem('tutores');
+import { 
+  validarCedula, 
+  validarEmail, 
+  validarTelefono, 
+  validarCamposObligatorios, 
+  validarDuplicado,
+  validarNombre 
+} from '../utils/validaciones.js';
 
-// 🟢 DATOS INICIALES
-let tutores = [
+// Cargar datos desde localStorage (los datos ahora persisten)
+let tutores = JSON.parse(localStorage.getItem('tutores')) || [
   { cedula: '1312345678', nombre: 'Ing. Ruiz', especialidad: 'Redes', email: 'ruiz@uleam.edu.ec', telefono: '0991234567' },
   { cedula: '1323456789', nombre: 'Ing. Morales', especialidad: 'Software', email: 'morales@uleam.edu.ec', telefono: '0992345678' },
   { cedula: '1334567890', nombre: 'Lic. Pérez', especialidad: 'Administración', email: 'perez@uleam.edu.ec', telefono: '0993456789' }
 ];
+
+// Guardar datos iniciales si no existen
+if (!localStorage.getItem('tutores')) {
+  localStorage.setItem('tutores', JSON.stringify(tutores));
+}
 
 const tbody = document.querySelector('tbody');
 const search = document.getElementById('search');
@@ -49,22 +60,50 @@ form.addEventListener('submit', e => {
   e.preventDefault();
 
   const data = Object.fromEntries(new FormData(form).entries());
+  for (const k in data) data[k] = data[k].trim();
   const { cedula, nombre, especialidad, email, telefono } = data;
 
   // Validaciones
-  if (!/^\d{10}$/.test(cedula)) return alert("❌ La cédula debe tener exactamente 10 dígitos.");
-  if (!/^\d{10}$/.test(telefono)) return alert("❌ El teléfono debe tener exactamente 10 dígitos.");
-  if (!nombre.trim() || !especialidad.trim() || !email.trim()) return alert("⚠️ Todos los campos son obligatorios.");
-  if (!email.includes("@")) return alert("📧 El email debe contener '@'.");
+  const validacionCedula = validarCedula(cedula);
+  if (!validacionCedula.valido) {
+    return alert(`❌ ${validacionCedula.mensaje}`);
+  }
+
+  const validacionTelefono = validarTelefono(telefono);
+  if (!validacionTelefono.valido) {
+    return alert(`❌ ${validacionTelefono.mensaje}`);
+  }
+
+  const validacionEmail = validarEmail(email);
+  if (!validacionEmail.valido) {
+    return alert(`❌ ${validacionEmail.mensaje}`);
+  }
+
+  const validacionCampos = validarCamposObligatorios({
+    'nombre': nombre,
+    'especialidad': especialidad
+  });
+  if (!validacionCampos.valido) {
+    return alert(`⚠️ ${validacionCampos.mensaje}`);
+  }
+
+  const validacionNombre = validarNombre(nombre);
+  if (!validacionNombre.valido) {
+    return alert(`❌ ${validacionNombre.mensaje}`);
+  }
 
   // Verificar cédula única al crear
-  if (!form.dataset.cedula) {
-    if (tutores.some(t => t.cedula === cedula)) return alert("⚠️ Ya existe un tutor con esa cédula.");
+  const editCedula = form.dataset.cedula;
+  if (!editCedula) {
+    const validacionDuplicado = validarDuplicado(cedula, tutores, 'cedula', ' tutor');
+    if (!validacionDuplicado.valido) {
+      return alert(`⚠️ ${validacionDuplicado.mensaje}`);
+    }
   }
 
   // Guardar
-  if (form.dataset.cedula) {
-    const i = tutores.findIndex(t => t.cedula === form.dataset.cedula);
+  if (editCedula) {
+    const i = tutores.findIndex(t => t.cedula === editCedula);
     tutores[i] = data;
     alert("✅ Tutor actualizado correctamente.");
   } else {

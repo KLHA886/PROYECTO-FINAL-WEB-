@@ -36,6 +36,34 @@
           <button type="submit" class="btn-primary">Guardar Configuración</button>
         </form>
       </section>
+
+      <section class="config-section">
+        <h2>Exportar Datos (Formatos Semi-Estructurados)</h2>
+        <div class="export-buttons">
+          <button id="btnExportarJson" class="btn-primary">📥 Exportar a JSON</button>
+          <button id="btnExportarXml" class="btn-primary">📥 Exportar a XML</button>
+        </div>
+        <p class="info-text">Exporta todos los datos del sistema (estudiantes, empresas, tutores, asignaciones) en formato JSON o XML.</p>
+      </section>
+
+      <section class="config-section">
+        <h2>Importar Datos (Formatos Semi-Estructurados)</h2>
+        <div class="import-container">
+          <div class="file-input-group">
+            <label for="fileInputJson" class="btn-primary">📤 Seleccionar archivo JSON</label>
+            <input type="file" id="fileInputJson" accept=".json" style="display: none;">
+            <span id="fileNameJson" class="file-name"></span>
+          </div>
+          <div class="file-input-group">
+            <label for="fileInputXml" class="btn-primary">📤 Seleccionar archivo XML</label>
+            <input type="file" id="fileInputXml" accept=".xml" style="display: none;">
+            <span id="fileNameXml" class="file-name"></span>
+          </div>
+          <button id="btnImportar" class="btn-primary" disabled>✅ Importar Datos</button>
+        </div>
+        <p class="info-text">Importa datos desde un archivo JSON o XML. Los datos importados reemplazarán los datos actuales.</p>
+        <div id="importResult" class="import-result"></div>
+      </section>
     </div>
   </main>
 

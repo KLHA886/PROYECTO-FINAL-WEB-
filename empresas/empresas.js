@@ -1,10 +1,21 @@
-// Opcional: quita la siguiente línea si quieres que los datos persistan entre recargas
-localStorage.removeItem('empresas');
+import { 
+  validarRUC, 
+  validarTelefono, 
+  validarCamposObligatorios, 
+  validarDuplicado,
+  validarNombre 
+} from '../utils/validaciones.js';
 
+// Cargar datos desde localStorage (los datos ahora persisten)
 let empresas = JSON.parse(localStorage.getItem('empresas')) || [
   { ruc: "1790012345001", nombre: "Textiles Andinos", contacto: "María López", telefono: "0987654321" },
   { ruc: "0998765432001", nombre: "Comercial Import", contacto: "Carlos Ruiz", telefono: "0981122334" }
 ];
+
+// Guardar datos iniciales si no existen
+if (!localStorage.getItem('empresas')) {
+  localStorage.setItem('empresas', JSON.stringify(empresas));
+}
 
 // -------- REFERENCIAS --------
 const tablaBody = document.querySelector("#tabla tbody");
@@ -89,16 +100,43 @@ form.addEventListener("submit", (e) => {
   const contacto = contactoInput.value.trim();
   const telefono = telefonoInput.value.trim();
 
-  // Validaciones básicas
-  if (!/^\d{13}$/.test(ruc)) return alert("❌ El RUC debe tener exactamente 13 números.");
-  if (!/^\d{10}$/.test(telefono)) return alert("❌ El teléfono debe tener exactamente 10 dígitos.");
-  if (!nombre || !contacto) return alert("⚠️ Todos los campos son obligatorios.");
+  // Validaciones
+  const validacionRUC = validarRUC(ruc);
+  if (!validacionRUC.valido) {
+    return alert(`❌ ${validacionRUC.mensaje}`);
+  }
+
+  const validacionTelefono = validarTelefono(telefono);
+  if (!validacionTelefono.valido) {
+    return alert(`❌ ${validacionTelefono.mensaje}`);
+  }
+
+  const validacionCampos = validarCamposObligatorios({
+    'nombre': nombre,
+    'contacto': contacto
+  });
+  if (!validacionCampos.valido) {
+    return alert(`⚠️ ${validacionCampos.mensaje}`);
+  }
+
+  const validacionNombre = validarNombre(nombre);
+  if (!validacionNombre.valido) {
+    return alert(`❌ ${validacionNombre.mensaje}`);
+  }
+
+  const validacionContacto = validarNombre(contacto);
+  if (!validacionContacto.valido) {
+    return alert(`❌ ${validacionContacto.mensaje}`);
+  }
 
   const nuevaEmpresa = { ruc, nombre, contacto, telefono };
 
   if (editIndex === null) {
     // Crear: verificar RUC único
-    if (empresas.some(e => e.ruc === ruc)) return alert("⚠️ Ya existe una empresa con ese RUC.");
+    const validacionDuplicado = validarDuplicado(ruc, empresas, 'ruc', 'a empresa');
+    if (!validacionDuplicado.valido) {
+      return alert(`⚠️ ${validacionDuplicado.mensaje}`);
+    }
     empresas.push(nuevaEmpresa);
     alert("✅ Empresa agregada correctamente.");
   } else {

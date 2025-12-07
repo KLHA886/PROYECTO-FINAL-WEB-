@@ -1,11 +1,22 @@
-// Opcional: quita la siguiente línea si quieres que los datos persistan entre recargas
-localStorage.removeItem('estudiantes');
+import { 
+  validarCedula, 
+  validarEmail, 
+  validarCamposObligatorios, 
+  validarDuplicado,
+  validarNombre 
+} from '../utils/validaciones.js';
 
+// Cargar datos desde localStorage (los datos ahora persisten)
 let estudiantes = JSON.parse(localStorage.getItem('estudiantes')) || [
   { cedula: '0101010101', nombre: 'Ana Pérez', carrera: 'Sistemas', email: 'ana@uleam.edu' },
   { cedula: '0202020202', nombre: 'Luis Torres', carrera: 'Contabilidad', email: 'luis@uleam.edu' },
   { cedula: '1303030303', nombre: 'María González', carrera: 'Sistemas', email: 'maria@uleam.edu' }
 ];
+
+// Guardar datos iniciales si no existen
+if (!localStorage.getItem('estudiantes')) {
+  localStorage.setItem('estudiantes', JSON.stringify(estudiantes));
+}
 
 const tbody = document.querySelector('#tabla tbody');
 const search = document.getElementById('search');
@@ -64,25 +75,48 @@ form.addEventListener('submit', (ev) => {
   for (const k in data) data[k] = data[k].trim();
 
   // Validaciones
-  if (!/^\d{10}$/.test(data.cedula)) return alert('❌ La cédula debe tener exactamente 10 números.');
-  if (!/^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$/.test(data.email)) return alert('❌ Email inválido');
-  if (!data.nombre || !data.carrera) return alert("⚠️ Todos los campos son obligatorios.");
+  const validacionCedula = validarCedula(data.cedula);
+  if (!validacionCedula.valido) {
+    return alert(`❌ ${validacionCedula.mensaje}`);
+  }
+
+  const validacionEmail = validarEmail(data.email);
+  if (!validacionEmail.valido) {
+    return alert(`❌ ${validacionEmail.mensaje}`);
+  }
+
+  const validacionCampos = validarCamposObligatorios({
+    'nombre': data.nombre,
+    'carrera': data.carrera
+  });
+  if (!validacionCampos.valido) {
+    return alert(`⚠️ ${validacionCampos.mensaje}`);
+  }
+
+  const validacionNombre = validarNombre(data.nombre);
+  if (!validacionNombre.valido) {
+    return alert(`❌ ${validacionNombre.mensaje}`);
+  }
 
   // Saber si estamos editando
   const editCedula = form.dataset.cedula;
 
   if (editCedula) {
     // Si se intenta cambiar la cédula, verificar duplicado
-    if (data.cedula !== editCedula && estudiantes.some(e => e.cedula === data.cedula)) {
-      return alert("⚠️ Ya existe un estudiante con esa cédula.");
+    if (data.cedula !== editCedula) {
+      const validacionDuplicado = validarDuplicado(data.cedula, estudiantes, 'cedula', ' estudiante', editCedula);
+      if (!validacionDuplicado.valido) {
+        return alert(`⚠️ ${validacionDuplicado.mensaje}`);
+      }
     }
     const i = estudiantes.findIndex(e => e.cedula === editCedula);
     estudiantes[i] = data;
     alert("✅ Estudiante actualizado correctamente.");
   } else {
     // Crear nuevo: verificar que no exista la cédula
-    if (estudiantes.some(e => e.cedula === data.cedula)) {
-      return alert("⚠️ Ya existe un estudiante con esa cédula.");
+    const validacionDuplicado = validarDuplicado(data.cedula, estudiantes, 'cedula', ' estudiante');
+    if (!validacionDuplicado.valido) {
+      return alert(`⚠️ ${validacionDuplicado.mensaje}`);
     }
     estudiantes.push(data);
     alert("✅ Estudiante agregado correctamente.");
